@@ -17,14 +17,23 @@ class ResponseCache:
     """
 
     def __init__(self, url: str):
-        self.client = redis.Redis.from_url(url, decode_responses=True, socket_timeout=1)
         self._memory: dict[str, tuple[float, str]] = {}
+        self.client = None
+        self.backend = "memory"
+        url = (url or "").strip().strip('"').strip("'")
         try:
-            self.client.ping()
+            # A hosted Redis (e.g. Upstash, rediss://) is across the internet, so allow a few seconds.
+            client = redis.Redis.from_url(
+                url, decode_responses=True, socket_timeout=3, socket_connect_timeout=3
+            )
+            client.ping()
+            self.client = client
             self.backend = "redis"
-        except redis.RedisError:
-            self.client = None
-            self.backend = "memory"
+        except ValueError:
+            print("[gateway] REDIS_URL is not a valid redis:// or rediss:// URL", flush=True)
+        except redis.RedisError as exc:
+            print(f"[gateway] could not reach Redis: {exc}", flush=True)
+        print(f"[gateway] response cache backend: {self.backend}", flush=True)
 
     @staticmethod
     def make_key(prompt: str) -> str:
