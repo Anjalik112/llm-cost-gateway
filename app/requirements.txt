@@ -1,0 +1,5 @@
+# Tested on Python 3.10 (what Hugging Face ZeroGPU Spaces use)
+groq==1.7.0
+google-genai==2.33.0
+redis==8.1.0
+python-dotenv==1.2.4
