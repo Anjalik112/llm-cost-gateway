@@ -23,9 +23,19 @@ class FakeProvider(BaseProvider):
 class FakeCache:
     def __init__(self):
         self.store = {}
+        self.hits = 0
+        self.misses = 0
 
     def get(self, prompt: str) -> dict | None:
-        return self.store.get(prompt)
+        value = self.store.get(prompt)
+        if value is None:
+            self.misses += 1
+        else:
+            self.hits += 1
+        return value
+
+    def stats(self) -> dict:
+        return {"backend": "fake", "hits": self.hits, "misses": self.misses}
 
     def set(self, prompt: str, data: dict) -> None:
         self.store[prompt] = data

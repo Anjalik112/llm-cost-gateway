@@ -4,6 +4,8 @@ import time
 
 import redis
 
+from app.config import SYSTEM_PROMPT
+
 CACHE_TTL_SECONDS = 24 * 60 * 60
 MEMORY_CACHE_MAX_ITEMS = 500
 
@@ -11,13 +13,19 @@ MEMORY_CACHE_MAX_ITEMS = 500
 class ResponseCache:
     """Caches answers by prompt for 24 hours.
 
+    The key is the prompt with case and spacing normalised, plus the system prompt.
+    Hits and misses are counted since start-up (GET /cache/stats).
+
     Uses Redis when it is reachable. When it is not (for example on a free host
     with no Redis server), it falls back to an in-process dictionary with the same
     TTL, so repeated prompts are still served for $0 on a single instance.
     """
 
-    def __init__(self, url: str):
+    def __init__(self, url: str, system_prompt: str = SYSTEM_PROMPT):
         self._memory: dict[str, tuple[float, str]] = {}
+        self.system_prompt = system_prompt
+        self.hits = 0
+        self.misses = 0
         self.client = None
         self.backend = "memory"
         url = (url or "").strip().strip('"').strip("'")
@@ -36,12 +44,30 @@ class ResponseCache:
         print(f"[gateway] response cache backend: {self.backend}", flush=True)
 
     @staticmethod
-    def make_key(prompt: str) -> str:
-        digest = hashlib.sha256(prompt.strip().encode("utf-8")).hexdigest()
-        return f"llm-cache:{digest}"
+    def normalise(prompt: str) -> str:
+        """'  What is an API? ' and 'what is an   api?' are the same question."""
+        return " ".join(prompt.split()).casefold()
+
+    def make_key(self, prompt: str) -> str:
+        # The system prompt is part of the key: change it and old answers are no longer reused.
+        payload = json.dumps({"system": self.system_prompt, "prompt": self.normalise(prompt)})
+        digest = hashlib.sha256(payload.encode("utf-8")).hexdigest()
+        return f"llm-cache:v2:{digest}"
 
     def get(self, prompt: str) -> dict | None:
-        key = self.make_key(prompt)
+        value = self._lookup(self.make_key(prompt))
+        if value is None:
+            self.misses += 1
+        else:
+            self.hits += 1
+        return value
+
+    def stats(self) -> dict:
+        lookups = self.hits + self.misses
+        return {"backend": self.backend, "hits": self.hits, "misses": self.misses,
+                "hit_rate": round(self.hits / lookups, 4) if lookups else 0.0}
+
+    def _lookup(self, key: str) -> dict | None:
         if self.client is not None:
             try:
                 value = self.client.get(key)

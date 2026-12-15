@@ -1,4 +1,6 @@
+import json
 import os
+from pathlib import Path
 
 from dotenv import load_dotenv
 
@@ -18,11 +20,28 @@ MODEL_PRICES = {
 }
 
 # Order matters: the first model is tried first, the next ones are fallbacks.
-TIER_MODELS = {
+# These are the hand-picked defaults. `python -m evals.run_evals order` replaces them with
+# an order chosen from the eval results (cost per correct answer, reasoning tokens
+# included) and saves it to app/tier_models.json, which is loaded below when it exists.
+DEFAULT_TIER_MODELS = {
     "simple": ["openai/gpt-oss-20b", "gemini-3.5-flash-lite"],
     "medium": ["openai/gpt-oss-120b", "gemini-3.5-flash-lite"],
     "hard": ["gemini-3.6-flash", "openai/gpt-oss-120b"],
 }
+TIER_MODELS_PATH = Path(__file__).with_name("tier_models.json")
+
+
+def load_tier_models(path: Path = TIER_MODELS_PATH) -> dict[str, list[str]]:
+    if not path.exists():
+        return DEFAULT_TIER_MODELS
+    tiers = json.loads(path.read_text(encoding="utf-8"))["tiers"]
+    known = {t: [m for m in models if m in MODEL_PRICES] for t, models in tiers.items()}
+    if set(known) != set(DEFAULT_TIER_MODELS) or not all(known.values()):
+        return DEFAULT_TIER_MODELS
+    return known
+
+
+TIER_MODELS = load_tier_models()
 
 # Sent with every request so short prompts don't get answers in a random language or LaTeX.
 SYSTEM_PROMPT = os.getenv(

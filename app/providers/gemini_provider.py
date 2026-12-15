@@ -41,4 +41,5 @@ class GeminiProvider(BaseProvider):
             output_tokens=answer_tokens + thinking_tokens,
             model=model,
             provider=self.name,
+            reasoning_tokens=thinking_tokens,
         )

@@ -1,7 +1,6 @@
+import os
 import time
 from contextlib import asynccontextmanager
-
-import os
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -21,7 +20,7 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="Cost-Aware LLM Gateway", lifespan=lifespan)
+app = FastAPI(title="TokenSaver: cost-aware LLM router", lifespan=lifespan)
 
 # Let the portfolio site call the gateway from the browser.
 app.add_middleware(
@@ -75,10 +74,17 @@ def chat(request: ChatRequest):
         cost_usd=result.cost_usd,
         latency_ms=result.latency_ms,
         failed_attempts=result.failed_attempts,
+        router=result.router,
+        router_confidence=result.router_confidence,
     )
     log_call(response)
     app.state.cache.set(request.prompt, response.model_dump())
     return response
+
+
+@app.get("/cache/stats")
+def cache_stats():
+    return app.state.cache.stats()
 
 
 @app.get("/costs")

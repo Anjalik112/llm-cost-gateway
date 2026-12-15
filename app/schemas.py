@@ -16,3 +16,5 @@ class ChatResponse(BaseModel):
     latency_ms: int
     failed_attempts: list[str]
     cached: bool = False
+    router: str | None = None  # "learned" or "keyword"
+    router_confidence: float | None = None
