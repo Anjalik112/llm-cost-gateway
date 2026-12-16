@@ -164,12 +164,14 @@ def build_report(rows: list[dict], items: list[dict], tier_models: dict[str, lis
     out = [f"# TokenSaver eval report\n\n{len(items)} prompts ({counts}).\n"]
 
     table = per_model_table(rows)
+    complete = set(complete_models(rows, items))
     out.append("## Models\n")
-    out.append("| Model | Overall | Simple | Medium | Hard | Errors | Total cost | Cost per correct | Reasoning share of output |")
-    out.append("|---|---|---|---|---|---|---|---|---|")
+    out.append("| Model | Answered | Overall | Simple | Medium | Hard | Errors | Total cost | Cost per correct | Reasoning share of output |")
+    out.append("|---|---|---|---|---|---|---|---|---|---|")
     for model, t in table.items():
         a = t["all"]
-        out.append(f"| {model} | {pct(a['accuracy'])} | {pct(t['simple']['accuracy'])} | {pct(t['medium']['accuracy'])} "
+        answered = f"{a['n']}/{len(items)}" + ("" if model in complete else " (incomplete)")
+        out.append(f"| {model} | {answered} | {pct(a['accuracy'])} | {pct(t['simple']['accuracy'])} | {pct(t['medium']['accuracy'])} "
                    f"| {pct(t['hard']['accuracy'])} | {a['errors']} | {money(a['cost'])} | {money(a['cost_per_correct'])} "
                    f"| {pct(a['reasoning_share'])} |")
 
@@ -188,6 +190,10 @@ def build_report(rows: list[dict], items: list[dict], tier_models: dict[str, lis
             out.append(f"| {e} | " + " | ".join(str(c["matrix"][e][p]) for p in TIERS) + " |")
         out.append("")
 
+    if len(complete) < 2:
+        out.append("\nStrategy table needs at least two models with an answer for every prompt; "
+                   f"complete so far: {', '.join(sorted(complete)) or 'none'}.")
+        return "\n".join(out) + "\n"
     result = strategies(items, rows, MODEL_PRICES, tier_models, routers)
     if result:
         used = complete_models(rows, items)
@@ -222,6 +228,11 @@ def main() -> None:
 
     if args == ["order"]:
         rows = load_csv()
+        complete = set(complete_models(rows, items))
+        skipped = sorted({r["model"] for r in rows} - complete)
+        if skipped:
+            print(f"Leaving out models without an answer for every prompt: {', '.join(skipped)}")
+        rows = [r for r in rows if r["model"] in complete]
         order = choose_tier_order(rows, {m: p["provider"] for m, p in MODEL_PRICES.items()})
         TIER_MODELS_PATH.write_text(json.dumps({
             "_how": "Chosen by `python -m evals.run_evals order`: per tier, models within 5 points of the "

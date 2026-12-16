@@ -42,3 +42,15 @@ def test_run_report_end_to_end(tmp_path, monkeypatch):
     assert "Keyword router (baseline)" in report
     assert "Perfect router (ceiling)" in report
     assert "Headline" in report
+
+
+def test_incomplete_models_are_marked_and_left_out_of_strategies(tmp_path, monkeypatch):
+    monkeypatch.setattr(run_evals, "PAUSE_SECONDS", 0)
+    monkeypatch.setattr(run_evals, "CV_PATH", tmp_path / "missing.json")
+    rows = run_evals.run_model(ScriptedProvider(), "openai/gpt-oss-20b", ITEMS, set(), lambda r: None)
+    rows += run_evals.run_model(ScriptedProvider(), "openai/gpt-oss-120b", ITEMS[:20], set(), lambda r: None)
+
+    report = run_evals.build_report(rows, ITEMS, run_evals.TIER_MODELS)
+
+    assert "20/120 (incomplete)" in report
+    assert "needs at least two models" in report

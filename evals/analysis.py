@@ -128,7 +128,7 @@ def strategies(items: list[dict], rows: list[dict], prices: dict, tier_models: d
     }
     for name, predicted in routers.items():
         def pick(it, predicted=predicted):
-            ranked = [m for m in tier_models[predicted[it["id"]]] if m in models]
+            ranked = [m for m in tier_models.get(predicted[it["id"]], []) if m in models]
             return ranked[0] if ranked else strongest
         if all(it["id"] in predicted for it in items):
             result[name] = replay_strategy(items, rows, pick)
