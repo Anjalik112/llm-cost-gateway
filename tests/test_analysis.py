@@ -49,7 +49,7 @@ def test_strategies_include_ceiling_and_compare_to_strongest():
     perfect_labels = {it["id"]: it["tier"] for it in ITEMS}
     result = strategies(ITEMS, ROWS, PRICES, TIERS_ORDER, {"Learned router": perfect_labels})
 
-    cheapest = result["Always the cheapest (cheap)"]
+    cheapest = result["Always the lowest list price (cheap)"]
     strongest = result["Always the strongest (strong)"]
     router = result["Learned router"]
     ceiling = result["Perfect router (ceiling)"]
