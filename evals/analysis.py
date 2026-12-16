@@ -123,7 +123,7 @@ def strategies(items: list[dict], rows: list[dict], prices: dict, tier_models: d
     strongest = max(models, key=lambda m: (table[m]["all"]["accuracy"], -table[m]["all"]["cost"]))
 
     result = {
-        f"Always the cheapest ({cheapest})": replay_strategy(items, rows, lambda it: cheapest),
+        f"Always the lowest list price ({cheapest})": replay_strategy(items, rows, lambda it: cheapest),
         f"Always the strongest ({strongest})": replay_strategy(items, rows, lambda it: strongest),
     }
     for name, predicted in routers.items():
