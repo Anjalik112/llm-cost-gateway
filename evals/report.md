@@ -35,7 +35,7 @@ Expected = the dataset's tier for the keyword router; for the learned router, th
 
 | Strategy | Accuracy | Total cost | Accuracy vs strongest | Cost vs strongest |
 |---|---|---|---|---|
-| Always the cheapest (openai/gpt-oss-20b) | 88% | $0.01237 | 91% | 58% |
+| Always the lowest list price (openai/gpt-oss-20b) | 88% | $0.01237 | 91% | 58% |
 | Always the strongest (openai/gpt-oss-120b) | 97% | $0.02136 | 100% | 100% |
 | Keyword router (baseline) | 68% | $0.00970 | 71% | 45% |
 | Learned router (MiniLM + LR, outcome labels, 5-fold CV) | 92% | $0.01224 | 95% | 57% |
