@@ -27,6 +27,7 @@ I asked 4 models the same 120 questions, and the code graded every answer. Then 
 - The keyword router got worse once the tier order was chosen from data: it labels 95 of 120 prompts "simple", which now goes to the cheapest model. Its routing accuracy is 26%.
 - The perfect router (98% at 44%) shows how much routing could still save. The learned router predicts the right tier for only 62% of prompts, so there is a lot of room between it and the ceiling.
 - The tier order was chosen from the same 120 results that it is scored on, so the router rows are somewhat optimistic. Treat this as a first measurement on a small set, not a benchmark.
+- **A confound to know about:** each tier comes from a different benchmark (simple = BIG-bench general knowledge, medium = GSM8K maths, hard = logical deduction and CRUXEval code). So the router can partly learn *which benchmark a prompt looks like* rather than *how hard it is*. A fair next test is a mixed set where easy and hard prompts come from the same source, for example easy and hard GSM8K problems.
 
 **Per model**
 
